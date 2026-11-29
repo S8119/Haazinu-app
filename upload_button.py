@@ -2,7 +2,8 @@ import tkinter as tk
 
 from theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR, MUTED_TEXT_COLOR,
                    FONT_FAMILY, CARD_BORDER_COLOR)
-from drawing import create_rounded_rectangle, resize_rounded_rectangle, fit_font_size
+from drawing import (create_rounded_rectangle, resize_rounded_rectangle,
+                     fit_font_size, bind_debounced_configure)
 from audio_uploader import upload_audio_file
 
 TITLE_TEXT = "Choose Teacher Recording"
@@ -30,8 +31,8 @@ def create_upload_button(parent):
         0, 0, text=TITLE_TEXT, fill=NAVY_COLOR, tags="title_text")
     upload_button.create_text(
         0, 0, text=NO_FILE_TEXT, fill=MUTED_TEXT_COLOR, tags="filename_text")
-    upload_button.bind(
-        "<Configure>", lambda event: redraw_upload_button(upload_button))
+    bind_debounced_configure(
+        upload_button, lambda _event: redraw_upload_button(upload_button))
     return upload_button
 
 

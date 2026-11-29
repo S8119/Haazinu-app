@@ -1,10 +1,34 @@
 # Small shared helpers for drawing on canvases.
 
+from theme import darken_hex, HOVER_DARKEN, PRESS_DARKEN
+
 MIN_FONT_PIXELS = 8
+CONFIGURE_DEBOUNCE_MS = 40
+
+
+def bind_debounced_configure(widget, callback, delay_ms=CONFIGURE_DEBOUNCE_MS):
+    """
+    Run callback after resize settles. Tk fires <Configure> many times while
+    the user drags a window; redrawing on every one feels laggy.
+    """
+    job = {"id": None}
+
+    def on_configure(event):
+        if event.widget is not widget:
+            return
+        if job["id"] is not None:
+            try:
+                widget.after_cancel(job["id"])
+            except Exception:
+                pass
+        job["id"] = widget.after(delay_ms, lambda: callback(event))
+
+    widget.bind("<Configure>", on_configure)
+    return on_configure
 
 
 def rounded_rectangle_points(x1, y1, x2, y2, radius):
-    """Returns the polygon points that, drawn with smooth=True, make a rounded rectangle."""
+    """Polygon points that, drawn with smooth=True, make a rounded rectangle."""
     radius = min(radius, (x2 - x1) / 2, (y2 - y1) / 2)
     return [
         x1 + radius, y1, x1 + radius, y1,
@@ -21,7 +45,7 @@ def rounded_rectangle_points(x1, y1, x2, y2, radius):
 
 
 def create_rounded_rectangle(canvas, x1, y1, x2, y2, radius, **options):
-    """Draws a rounded rectangle on the canvas and returns its item id."""
+    """Draw a rounded rectangle on the canvas and return its item id."""
     return canvas.create_polygon(
         rounded_rectangle_points(x1, y1, x2, y2, radius),
         smooth=True, **options
@@ -29,23 +53,23 @@ def create_rounded_rectangle(canvas, x1, y1, x2, y2, radius, **options):
 
 
 def resize_rounded_rectangle(canvas, item, x1, y1, x2, y2, radius):
-    """Moves and resizes an existing rounded rectangle (item is an id or a tag)."""
+    """Move/resize an existing rounded rectangle (item is an id or a tag)."""
     canvas.coords(item, *rounded_rectangle_points(x1, y1, x2, y2, radius))
 
 
 def fit_font_size(width, height, height_ratio, width_ratio):
     """
-    Returns a font size that scales with the widget. The size is the smaller
-    of (height * height_ratio) and (width * width_ratio), so text never
-    overflows in either direction. Negative means "pixels" to tkinter.
+    Font size that scales with the widget (negative = Tk pixel size).
+    Uses the smaller of height*height_ratio and width*width_ratio.
     """
-    return -max(MIN_FONT_PIXELS, int(min(height * height_ratio, width * width_ratio)))
+    return -max(
+        MIN_FONT_PIXELS,
+        int(min(height * height_ratio, width * width_ratio)),
+    )
 
 
 def set_canvas_fills(canvas, fill, tag="background"):
-    """Stores idle/hover/press colors on the canvas and paints the idle color."""
-    from theme import darken_hex, HOVER_DARKEN, PRESS_DARKEN
-
+    """Store idle/hover/press colors and paint the idle color."""
     canvas.base_fill = fill
     canvas.hover_fill = darken_hex(fill, HOVER_DARKEN)
     canvas.press_fill = darken_hex(fill, PRESS_DARKEN)
@@ -57,15 +81,20 @@ def set_canvas_fills(canvas, fill, tag="background"):
 
 def bind_clickable(canvas, command, fill, tag="background"):
     """
-    Makes a canvas behave like a button: hover, press, and click on release.
-    command(event) is called if the mouse is still over the canvas on release.
+    Make a canvas behave like a button: hover, press, click on release.
+    Skips hover/press/click while canvas.enabled is False (if set).
     """
     canvas.configure(cursor="hand2")
     canvas._pressed = False
+    if not hasattr(canvas, "enabled"):
+        canvas.enabled = True
     set_canvas_fills(canvas, fill, tag)
 
+    def is_enabled():
+        return getattr(canvas, "enabled", True)
+
     def on_enter(_event):
-        if not canvas._pressed:
+        if is_enabled() and not canvas._pressed:
             canvas.itemconfigure(tag, fill=canvas.hover_fill)
 
     def on_leave(_event):
@@ -73,6 +102,8 @@ def bind_clickable(canvas, command, fill, tag="background"):
         canvas.itemconfigure(tag, fill=canvas.base_fill)
 
     def on_press(_event):
+        if not is_enabled():
+            return
         canvas._pressed = True
         canvas.itemconfigure(tag, fill=canvas.press_fill)
 
@@ -82,7 +113,7 @@ def bind_clickable(canvas, command, fill, tag="background"):
         canvas.itemconfigure(tag, fill=canvas.base_fill)
         inside = (0 <= event.x <= canvas.winfo_width()
                   and 0 <= event.y <= canvas.winfo_height())
-        if was_pressed and command is not None and inside:
+        if was_pressed and is_enabled() and command is not None and inside:
             command(event)
 
     canvas.bind("<Enter>", on_enter)

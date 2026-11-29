@@ -12,7 +12,6 @@ GOLD_COLOR = "#C4A35A"
 WHITE_COLOR = "#FFFFFF"
 CARD_BORDER_COLOR = "#D9E0EA"
 MUTED_TEXT_COLOR = "#5C6B7A"
-DARK_TEXT_COLOR = "#1A2433"
 RECORDING_COLOR = "#C0392B"
 SUCCESS_COLOR = "#2F6F4E"
 GUIDE_LINE_COLOR = "#D5DCE6"
@@ -49,9 +48,18 @@ def darken_hex(color, factor=HOVER_DARKEN):
     return f"#{red:02x}{green:02x}{blue:02x}"
 
 
+_hebrew_family_cache = None
+
+
 def hebrew_font_family(root=None):
+    """Pick the first available Hebrew font; cache after first lookup."""
+    global _hebrew_family_cache
+    if _hebrew_family_cache is not None:
+        return _hebrew_family_cache
     available = set(tkfont.families(root))
     for name in HEBREW_FONT_CANDIDATES:
         if name in available:
+            _hebrew_family_cache = name
             return name
-    return FONT_FAMILY
+    _hebrew_family_cache = FONT_FAMILY
+    return _hebrew_family_cache

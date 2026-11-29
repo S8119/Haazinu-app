@@ -1,9 +1,16 @@
+"""
+Trop stage: draw teacher/student pitch lines and a short verdict.
+
+Pitch work runs on a background thread so upload / stop-record stay snappy.
+Results are applied only if they still match the latest request id.
+"""
+import threading
 import tkinter as tk
 
 from theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR, GOLD_COLOR,
                    MUTED_TEXT_COLOR, FONT_FAMILY, RECORDING_COLOR,
                    SUCCESS_COLOR, GUIDE_LINE_COLOR, CARD_BORDER_COLOR)
-from drawing import fit_font_size
+from drawing import fit_font_size, bind_debounced_configure
 from layout import TROP_DISPLAY_PLACEMENT
 from audio_comparison import compare_trop, load_pitch_shape
 
@@ -11,20 +18,18 @@ PAD_RATIO = 0.06
 TEACHER_LINE_COLOR = NAVY_COLOR
 STUDENT_LINE_COLOR = GOLD_COLOR
 LINE_WIDTH = 4
-# The raw percent is for our math, not for the boy. He sees one of these.
 RIGHT_SCORE = 100
 CLOSE_SCORE = 90
 RIGHT_MESSAGE = "You got it right"
 CLOSE_MESSAGE = "You're close"
 WRONG_MESSAGE = "That's not the trop"
 EMPTY_HINT = "Upload a teacher recording, or record yourself, to see the trop"
+LISTENING_HINT = "Listening to the trop…"
+COMPARING_HINT = "Comparing trop…"
 
 
 def create_trop_display(parent):
-    """
-    Creates the trop stage. Always visible. Starts empty until a recording
-    is uploaded or saved.
-    """
+    """Always-visible trop stage. Starts empty until a recording arrives."""
     trop_display = tk.Canvas(
         parent, bg=ROOT_BG_COLOR, highlightthickness=0)
     trop_display.create_rectangle(
@@ -44,12 +49,14 @@ def create_trop_display(parent):
         0, 0, text="", fill=MUTED_TEXT_COLOR, anchor="e", tags="score_label")
     trop_display.create_text(
         0, 0, text=EMPTY_HINT, fill=MUTED_TEXT_COLOR, tags="hint")
-    trop_display.teacher_shape = None
-    trop_display.student_shape = None
-    trop_display.score = None
-    trop_display.off_tune = None
-    trop_display.bind(
-        "<Configure>", lambda event: redraw_trop_display(trop_display))
+
+    _reset_trop_fields(trop_display)
+    trop_display._job_id = 0
+    # Do not name this _root — Tk widgets already use _root() as a method.
+    trop_display.app = parent.winfo_toplevel()
+
+    bind_debounced_configure(
+        trop_display, lambda _event: redraw_trop_display(trop_display))
     return trop_display
 
 
@@ -59,111 +66,155 @@ def place_trop_display(trop_display):
 
 
 def clear_trop_display(trop_display):
-    """Wipes teacher, student, and feedback off the stage."""
-    trop_display.teacher_shape = None
-    trop_display.student_shape = None
-    trop_display.score = None
-    trop_display.off_tune = None
+    """Wipe the stage and cancel any in-flight analysis."""
+    trop_display._job_id += 1
+    _reset_trop_fields(trop_display)
     redraw_trop_display(trop_display)
+
+
+def cancel_trop_jobs(trop_display):
+    """Invalidate pending background results (e.g. on window close)."""
+    trop_display._job_id += 1
 
 
 def set_teacher_trop(trop_display, teacher_path):
     """
-    Shows only the teacher line. Clears any student line/score first —
-    used right after a teacher upload.
+    Clear the student line and load the teacher trop in the background.
+    Shows “Listening…” until the line is ready.
     """
-    trop_display.student_shape = None
-    trop_display.score = None
-    trop_display.off_tune = None
-    trop_display.teacher_shape = None
-    if teacher_path is not None:
-        trop_display.teacher_shape = load_pitch_shape(teacher_path)
+    job_id = _begin_job(trop_display)
+    _reset_trop_fields(trop_display)
+
+    if teacher_path is None:
+        redraw_trop_display(trop_display)
+        return
+
+    trop_display.status_hint = LISTENING_HINT
     redraw_trop_display(trop_display)
 
+    def work():
+        return {"teacher_shape": load_pitch_shape(teacher_path)}
 
-def set_student_trop(trop_display, student_path):
-    """Shows only the student line (no teacher file yet)."""
-    trop_display.teacher_shape = None
-    trop_display.score = None
-    trop_display.off_tune = None
-    trop_display.student_shape = None
-    if student_path is not None:
-        trop_display.student_shape = load_pitch_shape(student_path)
-    redraw_trop_display(trop_display)
+    _run_trop_job(trop_display, job_id, work)
 
 
 def update_trop_display(trop_display, teacher_path, student_path):
-    """
-    Updates the trop stage from whatever files exist right now.
-    Teacher upload should call set_teacher_trop instead, so an old
-    student take does not linger on the card.
-    """
-    if teacher_path is not None and student_path is not None:
-        comparison = compare_trop(teacher_path, student_path)
-        if comparison is None:
-            trop_display.teacher_shape = load_pitch_shape(teacher_path)
-            trop_display.student_shape = load_pitch_shape(student_path)
-            trop_display.score = None
-            trop_display.off_tune = None
-        else:
-            trop_display.teacher_shape = comparison["teacher_shape"]
-            trop_display.student_shape = comparison["student_shape"]
-            trop_display.score = comparison["score"]
-            trop_display.off_tune = comparison.get("off_tune")
-    elif teacher_path is not None:
-        set_teacher_trop(trop_display, teacher_path)
-        return
-    elif student_path is not None:
-        set_student_trop(trop_display, student_path)
-        return
-    else:
+    """Refresh the stage from current files. Heavy work is off-thread."""
+    if teacher_path is None and student_path is None:
         clear_trop_display(trop_display)
         return
+
+    if teacher_path is not None and student_path is None:
+        set_teacher_trop(trop_display, teacher_path)
+        return
+
+    job_id = _begin_job(trop_display)
+
+    if teacher_path is None:
+        _reset_trop_fields(trop_display)
+        trop_display.status_hint = LISTENING_HINT
+        redraw_trop_display(trop_display)
+
+        def work_student():
+            return {"student_shape": load_pitch_shape(student_path)}
+
+        _run_trop_job(trop_display, job_id, work_student)
+        return
+
+    # Both files: keep any existing teacher line; drop old student/score.
+    trop_display.student_shape = None
+    trop_display.score = None
+    trop_display.off_tune = None
+    trop_display.status_hint = COMPARING_HINT
     redraw_trop_display(trop_display)
+
+    def work_compare():
+        comparison = compare_trop(teacher_path, student_path)
+        if comparison is not None:
+            return comparison
+        return {
+            "teacher_shape": load_pitch_shape(teacher_path),
+            "student_shape": load_pitch_shape(student_path),
+            "score": None,
+            "off_tune": None,
+        }
+
+    _run_trop_job(trop_display, job_id, work_compare)
+
+
+def _reset_trop_fields(trop_display):
+    trop_display.teacher_shape = None
+    trop_display.student_shape = None
+    trop_display.score = None
+    trop_display.off_tune = None
+    trop_display.status_hint = None
+
+
+def _begin_job(trop_display):
+    trop_display._job_id += 1
+    return trop_display._job_id
+
+
+def _run_trop_job(trop_display, job_id, work):
+    """Run work() on a daemon thread; apply returned field dict if still current."""
+
+    def runner():
+        result = work()
+
+        def apply():
+            if trop_display._job_id != job_id:
+                return
+            for key, value in result.items():
+                setattr(trop_display, key, value)
+            trop_display.status_hint = None
+            redraw_trop_display(trop_display)
+
+        _schedule(trop_display, apply)
+
+    threading.Thread(target=runner, daemon=True).start()
+
+
+def _schedule(trop_display, callback):
+    try:
+        trop_display.app.after(0, callback)
+    except tk.TclError:
+        pass
+
+
+def trop_feedback(score):
+    if score >= RIGHT_SCORE:
+        return RIGHT_MESSAGE, SUCCESS_COLOR
+    if score >= CLOSE_SCORE:
+        return CLOSE_MESSAGE, GOLD_COLOR
+    return WRONG_MESSAGE, RECORDING_COLOR
 
 
 def _line_points(shape, left, top, width, height, lowest, highest):
-    # Both lines must share this vertical scale. If each line used its
-    # own min/max, a flatter take would be stretched to fill the card
-    # and look like a different tune.
     span = max(highest - lowest, 1.0)
     points = []
+    last = max(len(shape) - 1, 1)
     for index, value in enumerate(shape):
-        x = left + (index / (len(shape) - 1)) * width
+        x = left + (index / last) * width
         y = top + (1 - (value - lowest) / span) * height
         points.extend((x, y))
     return points
 
 
-def trop_feedback(score):
-    """Turns the internal score into a short verdict, with no percent."""
-    if score >= RIGHT_SCORE:
-        message = RIGHT_MESSAGE
-        color = SUCCESS_COLOR
-    elif score >= CLOSE_SCORE:
-        message = CLOSE_MESSAGE
-        color = GOLD_COLOR
-    else:
-        message = WRONG_MESSAGE
-        color = RECORDING_COLOR
-    return message, color
-
-
 def _off_tune_runs(off_tune):
-    """Start/end index pairs for each stretch marked off-tune."""
     runs = []
     run_start = None
-    if off_tune is not None:
-        for index, is_off in enumerate(off_tune):
-            if is_off:
-                if run_start is None:
-                    run_start = index
-            else:
-                if run_start is not None:
-                    runs.append((run_start, index - 1))
-                    run_start = None
+    if off_tune is None:
+        return runs
+    for index, is_off in enumerate(off_tune):
+        if is_off:
+            if run_start is None:
+                run_start = index
+            continue
         if run_start is not None:
-            runs.append((run_start, len(off_tune) - 1))
+            runs.append((run_start, index - 1))
+            run_start = None
+    if run_start is not None:
+        runs.append((run_start, len(off_tune) - 1))
     return runs
 
 
@@ -194,14 +245,19 @@ def redraw_trop_display(trop_display):
 
     has_teacher = trop_display.teacher_shape is not None
     has_student = trop_display.student_shape is not None
+    status_hint = trop_display.status_hint
+
     trop_display.itemconfigure(
         "teacher_label", state="normal" if has_teacher else "hidden")
     trop_display.itemconfigure(
         "student_label", state="normal" if has_student else "hidden")
 
-    if trop_display.score is not None:
+    if trop_display.score is not None and status_hint is None:
         message, color = trop_feedback(trop_display.score)
         trop_display.itemconfigure("score_label", text=message, fill=color)
+    elif status_hint is not None:
+        trop_display.itemconfigure(
+            "score_label", text=status_hint, fill=MUTED_TEXT_COLOR)
     else:
         trop_display.itemconfigure("score_label", text="")
 
@@ -217,7 +273,9 @@ def redraw_trop_display(trop_display):
     _hide_line(trop_display, "student_line")
 
     if not has_teacher and not has_student:
-        trop_display.itemconfigure("hint", state="normal", font=(FONT_FAMILY, hint_size))
+        hint_text = status_hint if status_hint is not None else EMPTY_HINT
+        trop_display.itemconfigure(
+            "hint", state="normal", text=hint_text, font=(FONT_FAMILY, hint_size))
         trop_display.coords("hint", width / 2, height / 2)
         return
 

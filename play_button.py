@@ -15,8 +15,7 @@ LABEL_HEIGHT_RATIO = 0.35
 
 def create_play_button(parent, label_text):
     """
-    Creates a labeled play control: blue square with a clear Teacher/You
-    caption underneath so the two play buttons are not identical mystery boxes.
+    Labeled play control: blue square with a Teacher/You caption underneath.
     """
     frame = tk.Frame(parent, bg=ROOT_BG_COLOR)
     play_button = tk.Canvas(
@@ -25,13 +24,14 @@ def create_play_button(parent, label_text):
         height=INITIAL_SIZE,
         bg=ROOT_BG_COLOR,
         highlightthickness=0,
-        cursor="arrow"
+        cursor="arrow",
     )
     create_rounded_rectangle(
         play_button, 0, 0, 1, 1, 1,
         fill=DISABLED_FILL, outline="", tags="background")
     play_button.enabled = False
     play_button.audio_path = None
+    play_button._draw_key = None
     set_canvas_fills(play_button, DISABLED_FILL)
 
     caption = tk.Label(
@@ -39,7 +39,7 @@ def create_play_button(parent, label_text):
         text=label_text,
         bg=ROOT_BG_COLOR,
         fg=NAVY_COLOR,
-        font=(FONT_FAMILY, 11, "bold")
+        font=(FONT_FAMILY, 11, "bold"),
     )
     play_button.pack()
     caption.pack(pady=(4, 0))
@@ -54,12 +54,17 @@ def resize_play_button(play_frame, window_height):
     side = int(window_height * PLAY_BUTTON_HEIGHT_RATIO)
     play_frame.play_button.configure(width=side, height=side)
     label_size = fit_font_size(side * 2, side, LABEL_HEIGHT_RATIO, 0.22)
-    play_frame.caption.configure(font=(FONT_FAMILY, abs(label_size), "bold"))
+    play_frame.caption.configure(font=(FONT_FAMILY, label_size, "bold"))
 
 
 def redraw_play_button(play_button):
     width = play_button.winfo_width()
     height = play_button.winfo_height()
+    draw_key = (width, height, play_button.enabled)
+    if play_button._draw_key == draw_key:
+        return
+    play_button._draw_key = draw_key
+
     fill = ACCENT_BLUE if play_button.enabled else DISABLED_FILL
     resize_rounded_rectangle(
         play_button, "background", 0, 0, width, height,
@@ -73,11 +78,12 @@ def set_play_button_enabled(play_button, enabled, audio_path=None):
     if audio_path is not None:
         play_button.audio_path = audio_path
     play_button.configure(cursor="hand2" if enabled else "arrow")
+    play_button._draw_key = None
     redraw_play_button(play_button)
 
 
 def clear_play_button(play_button):
-    """Forgets the linked file and disables the button."""
+    """Forget the linked file and disable the button."""
     play_button.audio_path = None
     set_play_button_enabled(play_button, False)
 
@@ -99,7 +105,7 @@ def restore_play_buttons(*play_buttons):
 
 
 def bind_play_button(play_frame, command):
-    """Wires click/hover on the square inside a labeled play control."""
+    """Wire click/hover on the square inside a labeled play control."""
     bind_clickable(play_frame.play_button, command, ACCENT_BLUE)
 
 
@@ -116,5 +122,5 @@ def draw_play_icon(canvas):
     bottom = center_y + size * 0.18
     canvas.create_polygon(
         left, top, right, center_y, left, bottom,
-        fill=ICON_COLOR, outline="", tags="icon"
+        fill=ICON_COLOR, outline="", tags="icon",
     )

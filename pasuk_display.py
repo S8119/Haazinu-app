@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import font as tkfont
 
 from theme import ROOT_BG_COLOR, NAVY_COLOR, MUTED_TEXT_COLOR, hebrew_font_family
-from drawing import fit_font_size
+from drawing import fit_font_size, bind_debounced_configure
 
 # Shema (Devarim 6:4) with nikkud only — no te'amim.
 SAMPLE_PASUK = "שְׁמַע יִשְׂרָאֵל יְהוָה אֱלֹהֵינוּ יְהוָה אֶחָד׃"
@@ -44,8 +44,9 @@ def create_pasuk_display(parent):
     pasuk_label.pack(fill="both", expand=True, padx=16, pady=(2, 4))
     pasuk_display.citation = citation
     pasuk_display.pasuk_label = pasuk_label
-    pasuk_display.bind(
-        "<Configure>", lambda event: redraw_pasuk_display(pasuk_display))
+    pasuk_display._layout_key = None
+    bind_debounced_configure(
+        pasuk_display, lambda _event: redraw_pasuk_display(pasuk_display))
     return pasuk_display
 
 
@@ -55,7 +56,13 @@ def redraw_pasuk_display(pasuk_display):
     if width < 2 or height < 2:
         return
 
+    layout_key = (width, height)
+    if pasuk_display._layout_key == layout_key:
+        return
+    pasuk_display._layout_key = layout_key
+
     hebrew = hebrew_font_family(pasuk_display)
+    # fit_font_size returns a negative Tk pixel size; abs() for Label fonts.
     citation_size = max(
         9,
         min(
@@ -73,12 +80,12 @@ def redraw_pasuk_display(pasuk_display):
         ),
     )
 
-    # Shrink until the full verse fits in the panel.
-    pasuk_font = tkfont.Font(family=hebrew, size=pasuk_size)
+    # Measure once, then shrink with a single Font object.
     usable = max(80, width - 32)
+    pasuk_font = tkfont.Font(family=hebrew, size=pasuk_size)
     while pasuk_size > 14 and pasuk_font.measure(SAMPLE_PASUK) > usable:
         pasuk_size -= 1
-        pasuk_font = tkfont.Font(family=hebrew, size=pasuk_size)
+        pasuk_font.configure(size=pasuk_size)
 
     pasuk_display.citation.configure(font=(hebrew, citation_size))
     pasuk_display.pasuk_label.configure(

@@ -27,7 +27,8 @@ def play_wav(path):
     audio = numpy.frombuffer(raw, dtype=dtype)
     if channels > 1:
         audio = audio.reshape(-1, channels)
-    sounddevice.play(audio, samplerate=sample_rate)
+    # Non-blocking so the UI stays responsive while audio plays.
+    sounddevice.play(audio, samplerate=sample_rate, blocking=False)
 
 
 def stop_playback():

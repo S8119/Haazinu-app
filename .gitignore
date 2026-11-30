@@ -12,6 +12,10 @@ __pycache__/
 # Recordings created while using the app
 *.wav
 
+# Official FFmpeg for installers lives in bin/ but is not committed (see bin/README.txt)
+bin/ffmpeg
+bin/ffmpeg.exe
+
 # PyCharm / IDE
 .idea/
 

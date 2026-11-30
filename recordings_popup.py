@@ -16,6 +16,10 @@ from audio_player import play_wav, stop_playback
 
 POPUP_TITLE = "Your Recordings"
 EMPTY_TEXT = "No recordings yet — add one to get started"
+CONVERT_NOTE = (
+    "Added files are converted and saved as .wav "
+    "(WAV, MP3, M4A/AAC, and OGG/Opus are supported)."
+)
 ADD_TEXT = "Add Recording"
 PREVIEW_TEXT = "Preview"
 RENAME_TEXT = "Rename"
@@ -23,7 +27,7 @@ DELETE_TEXT = "Delete"
 USE_TEXT = "Use this Recording"
 
 WINDOW_WIDTH = 480
-WINDOW_HEIGHT = 480
+WINDOW_HEIGHT = 500
 ROW_HEIGHT = 48
 CORNER_RADIUS = 14
 BUTTON_HEIGHT = 44
@@ -76,6 +80,16 @@ def open_recordings_popup(parent, on_use):
         font=(FONT_FAMILY, 10),
         anchor="w",
     ).pack(fill="x", pady=(2, 0))
+    tk.Label(
+        header,
+        text=CONVERT_NOTE,
+        bg=ROOT_BG_COLOR,
+        fg=MUTED_TEXT_COLOR,
+        font=(FONT_FAMILY, 9),
+        anchor="w",
+        wraplength=WINDOW_WIDTH - 48,
+        justify="left",
+    ).pack(fill="x", pady=(6, 0))
 
     card_shell = tk.Frame(popup, bg=ROOT_BG_COLOR)
     card_shell.pack(fill="both", expand=True, padx=24, pady=(12, 10))

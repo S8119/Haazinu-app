@@ -1,11 +1,30 @@
 """
 Teacher recordings library: WAV files kept under teacher/ next to the app.
+
+Incoming files may be WAV, MP3, M4A/AAC, or OGG/Opus. They are converted to
+one internal WAV format on add.
 """
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
+from audio_convert import (
+    SUPPORTED_EXTENSIONS,
+    WAV_EXTENSION,
+    AudioConvertError,
+    convert_to_wav,
+    supported_extension,
+)
+
 TEACHER_DIR = Path(__file__).resolve().parent / "teacher"
-WAV_EXTENSION = ".wav"
+
+_FILETYPES = [
+    ("Audio files", "*.wav *.mp3 *.m4a *.aac *.ogg *.opus"),
+    ("WAV", "*.wav"),
+    ("MP3", "*.mp3"),
+    ("M4A / AAC", "*.m4a *.aac"),
+    ("OGG / Opus", "*.ogg *.opus"),
+    ("All files", "*.*"),
+]
 
 
 def ensure_teacher_dir():
@@ -16,11 +35,10 @@ def ensure_teacher_dir():
 def list_teacher_recordings():
     """Sorted list of WAV paths in the teacher library."""
     ensure_teacher_dir()
-    return sorted(TEACHER_DIR.glob(f"*{WAV_EXTENSION}"), key=lambda p: p.name.lower())
-
-
-def _is_wav(path):
-    return Path(path).suffix.lower() == WAV_EXTENSION
+    return sorted(
+        TEACHER_DIR.glob(f"*{WAV_EXTENSION}"),
+        key=lambda path: path.name.lower(),
+    )
 
 
 def _safe_wav_name(name):
@@ -30,7 +48,6 @@ def _safe_wav_name(name):
         return None
     if Path(name).suffix.lower() != WAV_EXTENSION:
         name = f"{name}{WAV_EXTENSION}"
-    # Block path tricks after forcing a basename.
     if Path(name).name != name:
         return None
     return name
@@ -38,31 +55,36 @@ def _safe_wav_name(name):
 
 def add_teacher_recording(parent):
     """
-    File picker → copy into teacher/ under the original name.
+    File picker → convert to WAV in teacher/ under the original stem name.
     Asks before overwriting a duplicate. Returns the dest Path, or None.
     """
     window = parent.winfo_toplevel()
     chosen = filedialog.askopenfilename(
         parent=window,
         title="Add teacher recording",
-        filetypes=[("WAV audio", "*.wav")],
+        filetypes=_FILETYPES,
     )
     if not chosen:
         return None
 
     source_path = Path(chosen)
-    if not _is_wav(source_path):
+    if not supported_extension(source_path):
+        allowed = ", ".join(SUPPORTED_EXTENSIONS)
         messagebox.showerror(
             "Unsupported file",
-            "Please choose a .wav file.",
+            f"Please choose one of these audio types:\n{allowed}",
             parent=window,
         )
         return None
 
     ensure_teacher_dir()
-    dest_path = TEACHER_DIR / source_path.name
+    dest_path = TEACHER_DIR / f"{source_path.stem}{WAV_EXTENSION}"
 
-    if source_path.resolve() == dest_path.resolve():
+    # Same file already in the library as WAV — nothing to do.
+    if (
+        source_path.resolve() == dest_path.resolve()
+        and source_path.suffix.lower() == WAV_EXTENSION
+    ):
         return dest_path
 
     if dest_path.exists():
@@ -77,11 +99,18 @@ def add_teacher_recording(parent):
         dest_path.unlink(missing_ok=True)
 
     try:
-        source_path.copy(dest_path)
+        convert_to_wav(source_path, dest_path)
+    except AudioConvertError as error:
+        messagebox.showerror(
+            "Add recording failed",
+            str(error),
+            parent=window,
+        )
+        return None
     except OSError as error:
         messagebox.showerror(
             "Add recording failed",
-            f"Could not copy the file:\n{error}",
+            f"Could not save the file:\n{error}",
             parent=window,
         )
         return None
@@ -154,8 +183,8 @@ def delete_teacher_recording(path, parent):
     return True
 
 
-# Kept for tests / reset tools — not called on normal app startup.
 def delete_teacher_recordings():
+    """Wipe the library (tests / reset only — not used on normal startup)."""
     if TEACHER_DIR.exists():
         for path in TEACHER_DIR.glob(f"*{WAV_EXTENSION}"):
             path.unlink(missing_ok=True)

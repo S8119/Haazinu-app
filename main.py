@@ -12,12 +12,13 @@ from layout import (LOGO_PLACEMENT, UPLOAD_BUTTON_PLACEMENT,
                     TEACHER_PLAY_BUTTON_PLACEMENT, STUDENT_PLAY_BUTTON_PLACEMENT)
 from drawing import bind_clickable, bind_debounced_configure
 from logo import create_logo
-from upload_button import create_upload_button, handle_upload_button_click
+from upload_button import create_upload_button, set_upload_button_filename
 from pasuk_display import create_pasuk_display
 from record_button import (create_record_button, handle_record_button_click,
                            resize_record_button, redraw_record_button,
                            OUTPUT_FILENAME, delete_student_recording)
-from audio_uploader import delete_teacher_recordings
+from audio_uploader import ensure_teacher_dir
+from recordings_popup import open_recordings_popup
 from timer_label import create_timer_label, start_timer_label, stop_timer_label
 from play_button import (create_play_button, resize_play_button,
                          redraw_play_button, set_play_button_enabled,
@@ -66,8 +67,8 @@ class App(tk.Tk):
         self.configure(bg=ROOT_BG_COLOR)
 
         self.recording_state = RecordingState()
+        ensure_teacher_dir()
         delete_student_recording()
-        delete_teacher_recordings()
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         self.logo = create_logo(self)
@@ -139,13 +140,14 @@ class App(tk.Tk):
     def _on_upload_click(self, event):
         if self.recording_state.is_recording:
             return
-        dest_path = handle_upload_button_click(self.upload_button)
-        if dest_path is None:
-            return
+        open_recordings_popup(self, self._use_teacher_recording)
 
+    def _use_teacher_recording(self, dest_path):
+        """Load a library recording as the active teacher take."""
         delete_student_recording()
         clear_pitch_cache()
         clear_play_button(self.student_play_button)
+        set_upload_button_filename(self.upload_button, dest_path.name)
         set_play_button_enabled(self.teacher_play_button, True, dest_path)
         set_teacher_trop(self.trop_display, dest_path)
 

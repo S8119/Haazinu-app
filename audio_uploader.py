@@ -102,15 +102,15 @@ def add_teacher_recording(parent):
         convert_to_wav(source_path, dest_path)
     except AudioConvertError as error:
         messagebox.showerror(
-            "Add recording failed",
+            "Couldn't add recording",
             str(error),
             parent=window,
         )
         return None
     except OSError as error:
         messagebox.showerror(
-            "Add recording failed",
-            f"Could not save the file:\n{error}",
+            "Couldn't add recording",
+            "Something went wrong while saving that file. Please try again.",
             parent=window,
         )
         return None

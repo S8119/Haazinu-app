@@ -22,9 +22,8 @@ standard `.wav` file stored under `teacher/`:
 
 WAV, MP3, M4A/AAC, OGG/Opus.
 
-Conversion uses [FFmpeg](https://ffmpeg.org/) as a separate program. Install
-FFmpeg and put it on your PATH, or place the executable at `bin/ffmpeg.exe`
-(Windows) or `bin/ffmpeg` (macOS / Linux).
+WAV files work on their own. Other formats need [FFmpeg](https://ffmpeg.org/)
+on your PATH, or at `bin/ffmpeg.exe` (Windows) / `bin/ffmpeg` (macOS / Linux).
 
 ### Third-party notices
 

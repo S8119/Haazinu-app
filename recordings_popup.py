@@ -2,6 +2,7 @@
 Your Recordings popup: browse, preview, rename, delete, or use a teacher WAV.
 Styled to match the main parchment / navy practice window.
 """
+from pathlib import Path
 import tkinter as tk
 from tkinter import simpledialog
 
@@ -17,8 +18,8 @@ from audio_player import play_wav, stop_playback
 POPUP_TITLE = "Your Recordings"
 EMPTY_TEXT = "No recordings yet — add one to get started"
 CONVERT_NOTE = (
-    "Added files are converted and saved as .wav "
-    "(WAV, MP3, M4A/AAC, and OGG/Opus are supported)."
+    "Added files are converted and saved as .wav. "
+    "(WAV, MP3, M4A/AAC, and OGG/Opus are supported.)"
 )
 ADD_TEXT = "Add Recording"
 PREVIEW_TEXT = "Preview"
@@ -27,13 +28,14 @@ DELETE_TEXT = "Delete"
 USE_TEXT = "Use this Recording"
 
 WINDOW_WIDTH = 480
-WINDOW_HEIGHT = 500
+WINDOW_HEIGHT = 520
 ROW_HEIGHT = 48
 CORNER_RADIUS = 14
-BUTTON_HEIGHT = 44
+BUTTON_HEIGHT = 48
 PRIMARY_WIDTH = 178
 SECONDARY_WIDTH = 100
 ADD_WIDTH = 148
+SUBTITLE_TEXT = "Choose a teacher recording to practice with"
 
 
 def open_recordings_popup(parent, on_use):
@@ -72,24 +74,46 @@ def open_recordings_popup(parent, on_use):
         font=(FONT_FAMILY, 18, "bold"),
         anchor="w",
     ).pack(fill="x")
+
+    subtitle_row = tk.Frame(header, bg=ROOT_BG_COLOR)
+    subtitle_row.pack(fill="x", pady=(2, 0))
     tk.Label(
-        header,
-        text="Choose a teacher recording to practice with",
+        subtitle_row,
+        text=SUBTITLE_TEXT,
         bg=ROOT_BG_COLOR,
         fg=MUTED_TEXT_COLOR,
         font=(FONT_FAMILY, 10),
         anchor="w",
-    ).pack(fill="x", pady=(2, 0))
-    tk.Label(
-        header,
-        text=CONVERT_NOTE,
-        bg=ROOT_BG_COLOR,
-        fg=MUTED_TEXT_COLOR,
-        font=(FONT_FAMILY, 9),
-        anchor="w",
-        wraplength=WINDOW_WIDTH - 48,
-        justify="left",
-    ).pack(fill="x", pady=(6, 0))
+    ).pack(side="left")
+    info_button = _make_info_icon(subtitle_row)
+    info_button.pack(side="left", padx=(6, 0))
+    _bind_hover_tip(info_button, CONVERT_NOTE)
+
+    # Pack footers first (side=bottom) so the list card can't crush them.
+    bottom = tk.Frame(popup, bg=ROOT_BG_COLOR, height=BUTTON_HEIGHT)
+    bottom.pack(side="bottom", fill="x", padx=24, pady=(0, 22))
+    bottom.pack_propagate(False)
+
+    add_button = _make_canvas_button(
+        bottom, ADD_TEXT, ADD_WIDTH, BUTTON_HEIGHT, primary=False)
+    use_button = _make_canvas_button(
+        bottom, USE_TEXT, PRIMARY_WIDTH, BUTTON_HEIGHT, primary=True)
+    add_button.pack(side="left")
+    use_button.pack(side="right")
+
+    actions = tk.Frame(popup, bg=ROOT_BG_COLOR, height=BUTTON_HEIGHT)
+    actions.pack(side="bottom", fill="x", padx=24, pady=(4, 10))
+    actions.pack_propagate(False)
+
+    preview_button = _make_canvas_button(
+        actions, PREVIEW_TEXT, SECONDARY_WIDTH, BUTTON_HEIGHT, primary=False)
+    rename_button = _make_canvas_button(
+        actions, RENAME_TEXT, SECONDARY_WIDTH, BUTTON_HEIGHT, primary=False)
+    delete_button = _make_canvas_button(
+        actions, DELETE_TEXT, SECONDARY_WIDTH, BUTTON_HEIGHT, primary=False)
+    preview_button.pack(side="left", padx=(0, 8))
+    rename_button.pack(side="left", padx=(0, 8))
+    delete_button.pack(side="left")
 
     card_shell = tk.Frame(popup, bg=ROOT_BG_COLOR)
     card_shell.pack(fill="both", expand=True, padx=24, pady=(12, 10))
@@ -125,31 +149,6 @@ def open_recordings_popup(parent, on_use):
         card.itemconfigure("inner", width=width - 2 * pad, height=height - 2 * pad)
 
     card.bind("<Configure>", redraw_card)
-
-    actions = tk.Frame(popup, bg=ROOT_BG_COLOR, height=BUTTON_HEIGHT)
-    actions.pack(fill="x", padx=24, pady=(4, 10))
-    actions.pack_propagate(False)
-
-    preview_button = _make_canvas_button(
-        actions, PREVIEW_TEXT, SECONDARY_WIDTH, BUTTON_HEIGHT, primary=False)
-    rename_button = _make_canvas_button(
-        actions, RENAME_TEXT, SECONDARY_WIDTH, BUTTON_HEIGHT, primary=False)
-    delete_button = _make_canvas_button(
-        actions, DELETE_TEXT, SECONDARY_WIDTH, BUTTON_HEIGHT, primary=False)
-    preview_button.pack(side="left", padx=(0, 8), fill="y")
-    rename_button.pack(side="left", padx=(0, 8), fill="y")
-    delete_button.pack(side="left", fill="y")
-
-    bottom = tk.Frame(popup, bg=ROOT_BG_COLOR, height=BUTTON_HEIGHT)
-    bottom.pack(fill="x", padx=24, pady=(0, 22))
-    bottom.pack_propagate(False)
-
-    add_button = _make_canvas_button(
-        bottom, ADD_TEXT, ADD_WIDTH, BUTTON_HEIGHT, primary=False)
-    use_button = _make_canvas_button(
-        bottom, USE_TEXT, PRIMARY_WIDTH, BUTTON_HEIGHT, primary=True)
-    add_button.pack(side="left", fill="y")
-    use_button.pack(side="right", fill="y")
 
     def selected_path():
         return state["selected"]
@@ -317,6 +316,84 @@ def open_recordings_popup(parent, on_use):
     popup.protocol("WM_DELETE_WINDOW", on_close)
     refresh_list()
     popup.wait_window()
+
+
+_ICONS_DIR = Path(__file__).resolve().parent / "icons"
+
+
+def _make_info_icon(parent):
+    """Antialiased info badge (PNG) — Tk canvas circles look jagged at this size."""
+    idle = tk.PhotoImage(file=str(_ICONS_DIR / "info.png"))
+    hover = tk.PhotoImage(file=str(_ICONS_DIR / "info_hover.png"))
+    label = tk.Label(
+        parent,
+        image=idle,
+        bg=ROOT_BG_COLOR,
+        borderwidth=0,
+        highlightthickness=0,
+        cursor="hand2",
+    )
+    # Keep PhotoImage refs on the widget so Tk doesn't garbage-collect them.
+    label._info_idle = idle
+    label._info_hover = hover
+
+    def on_enter(_event=None):
+        label.configure(image=hover)
+
+    def on_leave(_event=None):
+        label.configure(image=idle)
+
+    label.bind("<Enter>", on_enter, add="+")
+    label.bind("<Leave>", on_leave, add="+")
+    return label
+
+
+def _bind_hover_tip(widget, text):
+    """Show a short tip near the widget while the pointer is over it."""
+    tip = {"window": None}
+
+    def hide(_event=None):
+        window = tip["window"]
+        tip["window"] = None
+        if window is not None:
+            try:
+                window.destroy()
+            except tk.TclError:
+                pass
+
+    def show(_event=None):
+        hide()
+        window = tk.Toplevel(widget)
+        window.wm_overrideredirect(True)
+        try:
+            window.attributes("-topmost", True)
+        except tk.TclError:
+            pass
+        label = tk.Label(
+            window,
+            text=text,
+            bg=PANEL_COLOR,
+            fg=NAVY_COLOR,
+            font=(FONT_FAMILY, 9),
+            justify="left",
+            relief="solid",
+            borderwidth=1,
+            highlightbackground=CARD_BORDER_COLOR,
+            highlightthickness=1,
+            padx=10,
+            pady=8,
+            wraplength=280,
+        )
+        label.pack()
+        window.update_idletasks()
+        x = widget.winfo_rootx()
+        y = widget.winfo_rooty() + widget.winfo_height() + 6
+        window.geometry(f"+{x}+{y}")
+        tip["window"] = window
+
+    widget.bind("<Enter>", show, add="+")
+    widget.bind("<Leave>", hide, add="+")
+    widget.bind("<Destroy>", hide)
 
 
 def _make_canvas_button(parent, text, width, height, primary=False):

@@ -40,8 +40,8 @@ def create_pasuk_display(parent):
         justify="center",
     )
 
-    citation.pack(fill="x", padx=8)
-    pasuk_label.pack(fill="both", expand=True, padx=16, pady=(2, 4))
+    citation.pack(fill="x", padx=8, pady=(4, 0))
+    pasuk_label.pack(fill="both", expand=True, padx=16, pady=(6, 6))
     pasuk_display.citation = citation
     pasuk_display.pasuk_label = pasuk_label
     pasuk_display._layout_key = None
@@ -71,10 +71,16 @@ def redraw_pasuk_display(pasuk_display):
                 width, height, CITATION_HEIGHT_RATIO, CITATION_WIDTH_RATIO)),
         ),
     )
+    pasuk_display.citation.configure(font=(hebrew, citation_size))
+    pasuk_display.update_idletasks()
+    citation_h = pasuk_display.citation.winfo_reqheight()
+    # Nikkud draws above the letters, so the face stays smaller than the slot.
+    verse_h = max(24, height - citation_h - 16)
     pasuk_size = max(
         14,
         min(
             MAX_PASUK_PIXELS,
+            int(verse_h * 0.62),
             abs(fit_font_size(
                 width, height, PASUK_HEIGHT_RATIO, PASUK_WIDTH_RATIO)),
         ),

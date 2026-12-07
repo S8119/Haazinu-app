@@ -32,7 +32,7 @@ from trop_display import (create_trop_display, place_trop_display,
 from audio_comparison import warm_up_pitch_tracker, clear_pitch_cache
 from voice_recorder import RecordingState
 
-ROOT_TITLE = "Learn to Lein"
+ROOT_TITLE = "Ha'azinu"
 ROOT_GEOMETRY = "920x680"
 ROOT_MIN_WIDTH = 700
 ROOT_MIN_HEIGHT = 520

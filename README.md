@@ -1,6 +1,6 @@
-### Learn to Lein App
+### Ha'azinu: Listen, Lein, Learn
 
-Learn to Lein helps users practice leining with the correct trop
+Ha'azinu helps users practice leining with the correct trop
 (cantillation). It is designed especially for Orthodox Jewish
 boys learning to read their bar mitzvah parshah.
 
@@ -13,7 +13,7 @@ This project is released under the [MIT License](LICENSE).
 
 ### Screenshots
 
-![The app telling the user that he has read correctly.](LearnToLeinScreenshot.png)
+![The app telling the user that he has read correctly.](Ha'azinuScreenshot.png)
 
 ### Teacher audio formats
 

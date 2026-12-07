@@ -24,16 +24,19 @@ MIN_OFF_TUNE_POINTS = 3
 
 MIN_PITCH_HZ = 70
 MAX_PITCH_HZ = 500
-# 16 kHz + a larger hop keeps trop shape accurate while staying fast.
+# 16 kHz is enough for voice. A shorter frame and hop keep short trop
+# gestures instead of blurring them into the neighboring notes.
 PITCH_SAMPLE_RATE = 16000
-PITCH_FRAME_LENGTH = 2048
-PITCH_HOP_LENGTH = 512
-# Fewer pyin thresholds ≈ same tune, much less CPU.
-PITCH_N_THRESHOLDS = 50
+PITCH_FRAME_LENGTH = 1024
+PITCH_HOP_LENGTH = 256
+PITCH_N_THRESHOLDS = 100
 
 # path -> ((resolved, mtime_ns, size), shape-or-None)
 _SHAPE_CACHE = {}
 _SHAPE_CACHE_LOCK = Lock()
+# pyin compiles a Numba function the first time it runs. Two overlapping
+# calls both try to compile it and Numba prints a warning. One at a time.
+_PITCH_LOCK = Lock()
 
 
 def load_mono_wav(path, sample_rate=None):
@@ -47,15 +50,16 @@ def estimate_pitch_hz(audio, sample_rate):
     """
     Guess pitch (Hz) per short slice. Unvoiced / silent frames are NaN.
     """
-    pitch_hz, voiced_flag, _voiced_prob = librosa.pyin(
-        audio,
-        fmin=MIN_PITCH_HZ,
-        fmax=MAX_PITCH_HZ,
-        sr=sample_rate,
-        frame_length=PITCH_FRAME_LENGTH,
-        hop_length=PITCH_HOP_LENGTH,
-        n_thresholds=PITCH_N_THRESHOLDS,
-    )
+    with _PITCH_LOCK:
+        pitch_hz, voiced_flag, _voiced_prob = librosa.pyin(
+            audio,
+            fmin=MIN_PITCH_HZ,
+            fmax=MAX_PITCH_HZ,
+            sr=sample_rate,
+            frame_length=PITCH_FRAME_LENGTH,
+            hop_length=PITCH_HOP_LENGTH,
+            n_thresholds=PITCH_N_THRESHOLDS,
+        )
     if voiced_flag is not None:
         pitch_hz = numpy.where(voiced_flag, pitch_hz, numpy.nan)
     return numpy.asarray(pitch_hz, dtype=numpy.float64)

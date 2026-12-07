@@ -1,4 +1,4 @@
-FFmpeg for Learn to Lein
+FFmpeg for Ha'azinu
 =======================
 
 Place an FFmpeg executable here so the app can convert teacher audio

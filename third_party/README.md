@@ -1,6 +1,6 @@
 # Third-party components
 
-Learn to Lein itself is MIT-licensed (see `/LICENSE`).
+Ha'azinu itself is MIT-licensed (see `/LICENSE`).
 
 Other projects used at runtime:
 

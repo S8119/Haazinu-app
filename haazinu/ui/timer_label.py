@@ -1,8 +1,8 @@
 import time
 import tkinter as tk
 
-from theme import ROOT_BG_COLOR, RECORDING_COLOR, FONT_FAMILY
-from layout import TIMER_LABEL_PLACEMENT
+from haazinu.ui.theme import ROOT_BG_COLOR, RECORDING_COLOR, FONT_FAMILY
+from haazinu.ui.layout import TIMER_LABEL_PLACEMENT
 
 INITIAL_TEXT = "0:00"
 TICK_MS = 250

@@ -13,6 +13,8 @@ import librosa
 import numpy as np
 import soundfile as sf
 
+from haazinu.paths import PROJECT_ROOT
+
 # Formats we accept when adding a teacher recording.
 SUPPORTED_EXTENSIONS = (
     ".wav",
@@ -27,7 +29,7 @@ WAV_EXTENSION = ".wav"
 TARGET_SAMPLE_RATE = 44100
 TARGET_CHANNELS = 1
 
-_BIN_DIR = Path(__file__).resolve().parent / "bin"
+_BIN_DIR = PROJECT_ROOT / "bin"
 
 _MISSING_CONVERTER_MESSAGE = (
     "This recording isn't a WAV file, and this computer isn't set up to "

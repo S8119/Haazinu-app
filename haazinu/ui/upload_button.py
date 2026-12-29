@@ -1,9 +1,9 @@
 import tkinter as tk
 
-from theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR, MUTED_TEXT_COLOR,
-                   FONT_FAMILY, CARD_BORDER_COLOR)
-from drawing import (create_rounded_rectangle, resize_rounded_rectangle,
-                     fit_font_size, bind_debounced_configure)
+from haazinu.ui.theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR,
+                              MUTED_TEXT_COLOR, FONT_FAMILY, CARD_BORDER_COLOR)
+from haazinu.ui.drawing import (create_rounded_rectangle, resize_rounded_rectangle,
+                                fit_font_size, bind_debounced_configure)
 
 TITLE_TEXT = "Choose Teacher Recording"
 NO_FILE_TEXT = "No file chosen"

@@ -13,7 +13,7 @@ This project is released under the [MIT License](LICENSE).
 
 ### Screenshots
 
-![The app telling the user that he has read correctly.](Ha'azinuScreenshot.png)
+![The app telling the user that he has read correctly.](Screenshots/Ha'azinuScreenshot.png)
 
 ### Teacher audio formats
 

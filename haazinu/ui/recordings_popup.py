@@ -2,18 +2,20 @@
 Your Recordings popup: browse, preview, rename, delete, or use a teacher WAV.
 Styled to match the main parchment / navy practice window.
 """
-from pathlib import Path
 import tkinter as tk
 from tkinter import simpledialog
 
-from theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR, MUTED_TEXT_COLOR,
-                   FONT_FAMILY, ACCENT_BLUE, WHITE_COLOR, CARD_BORDER_COLOR,
-                   DISABLED_FILL, darken_hex)
-from drawing import (create_rounded_rectangle, resize_rounded_rectangle,
-                     set_canvas_fills, bind_clickable)
-from audio_uploader import (list_teacher_recordings, add_teacher_recording,
-                            rename_teacher_recording, delete_teacher_recording)
-from audio_player import play_wav, stop_playback
+from haazinu.audio.player import play_wav, stop_playback
+from haazinu.audio.uploader import (list_teacher_recordings, add_teacher_recording,
+                                    rename_teacher_recording,
+                                    delete_teacher_recording)
+from haazinu.paths import PROJECT_ROOT
+from haazinu.ui.theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR,
+                              MUTED_TEXT_COLOR, FONT_FAMILY, ACCENT_BLUE,
+                              WHITE_COLOR, CARD_BORDER_COLOR, DISABLED_FILL,
+                              darken_hex)
+from haazinu.ui.drawing import (create_rounded_rectangle, resize_rounded_rectangle,
+                                set_canvas_fills, bind_clickable)
 
 POPUP_TITLE = "Your Recordings"
 EMPTY_TEXT = "No recordings yet — add one to get started"
@@ -318,7 +320,7 @@ def open_recordings_popup(parent, on_use):
     popup.wait_window()
 
 
-_ICONS_DIR = Path(__file__).resolve().parent / "icons"
+_ICONS_DIR = PROJECT_ROOT / "icons"
 
 
 def _make_info_icon(parent):

@@ -1,6 +1,6 @@
 # Small shared helpers for drawing on canvases.
 
-from theme import darken_hex, HOVER_DARKEN, PRESS_DARKEN
+from haazinu.ui.theme import darken_hex, HOVER_DARKEN, PRESS_DARKEN
 
 MIN_FONT_PIXELS = 8
 CONFIGURE_DEBOUNCE_MS = 40

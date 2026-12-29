@@ -8,9 +8,10 @@ We keep the license file next to the .ttf and do not rename
 Reserved Font Names.
 """
 import sys
-from pathlib import Path
 
-FONTS_DIR = Path(__file__).resolve().parent / "fonts"
+from haazinu.paths import PROJECT_ROOT
+
+FONTS_DIR = PROJECT_ROOT / "fonts"
 # Use the static Regular face. The variable .ttf smushes Hebrew in Tk.
 FRANK_RUHL = FONTS_DIR / "FrankRuhlLibre-Regular.ttf"
 

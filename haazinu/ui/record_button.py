@@ -2,11 +2,11 @@ from pathlib import Path
 
 import tkinter as tk
 
-from theme import ROOT_BG_COLOR, NAVY_COLOR, WHITE_COLOR, RECORDING_COLOR
-from drawing import (create_rounded_rectangle, resize_rounded_rectangle,
-                     set_canvas_fills)
-from layout import RECORD_BUTTON_HEIGHT_RATIO
-from voice_recorder import start_recording, stop_recording
+from haazinu.audio.recorder import start_recording, stop_recording
+from haazinu.ui.theme import ROOT_BG_COLOR, NAVY_COLOR, WHITE_COLOR, RECORDING_COLOR
+from haazinu.ui.drawing import (create_rounded_rectangle, resize_rounded_rectangle,
+                                set_canvas_fills)
+from haazinu.ui.layout import RECORD_BUTTON_HEIGHT_RATIO
 
 INITIAL_SIZE = 100
 CORNER_RADIUS_RATIO = 0.20

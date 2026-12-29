@@ -7,15 +7,16 @@ one internal WAV format on add.
 from pathlib import Path
 from tkinter import filedialog, messagebox
 
-from audio_convert import (
+from haazinu.audio.convert import (
     SUPPORTED_EXTENSIONS,
     WAV_EXTENSION,
     AudioConvertError,
     convert_to_wav,
     supported_extension,
 )
+from haazinu.paths import PROJECT_ROOT
 
-TEACHER_DIR = Path(__file__).resolve().parent / "teacher"
+TEACHER_DIR = PROJECT_ROOT / "teacher"
 
 _FILETYPES = [
     ("Audio files", "*.wav *.mp3 *.m4a *.aac *.ogg *.opus"),

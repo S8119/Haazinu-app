@@ -1,8 +1,8 @@
 import tkinter as tk
 from tkinter import font as tkfont
 
-from theme import ROOT_BG_COLOR, NAVY_COLOR, MUTED_TEXT_COLOR, hebrew_font_family
-from drawing import fit_font_size, bind_debounced_configure
+from haazinu.ui.theme import ROOT_BG_COLOR, NAVY_COLOR, MUTED_TEXT_COLOR, hebrew_font_family
+from haazinu.ui.drawing import fit_font_size, bind_debounced_configure
 
 # Shema (Devarim 6:4) with nikkud only — no te'amim.
 SAMPLE_PASUK = "שְׁמַע יִשְׂרָאֵל יְהוָה אֱלֹהֵינוּ יְהוָה אֶחָד׃"

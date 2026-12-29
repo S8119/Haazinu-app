@@ -5,32 +5,36 @@ import tkinter as tk
 
 from pathlib import Path
 
-from font_loader import load_bundled_hebrew_fonts
-from theme import ROOT_BG_COLOR, NAVY_COLOR, PANEL_COLOR
-from layout import (LOGO_PLACEMENT, UPLOAD_BUTTON_PLACEMENT,
-                    PASUK_DISPLAY_PLACEMENT, RECORD_BUTTON_PLACEMENT,
-                    TEACHER_PLAY_BUTTON_PLACEMENT, STUDENT_PLAY_BUTTON_PLACEMENT)
-from drawing import bind_clickable, bind_debounced_configure
-from logo import create_logo
-from upload_button import create_upload_button, set_upload_button_filename
-from pasuk_display import create_pasuk_display
-from record_button import (create_record_button, handle_record_button_click,
-                           resize_record_button, redraw_record_button,
-                           OUTPUT_FILENAME, delete_student_recording)
-from audio_uploader import ensure_teacher_dir
-from recordings_popup import open_recordings_popup
-from timer_label import create_timer_label, start_timer_label, stop_timer_label
-from play_button import (create_play_button, resize_play_button,
-                         redraw_play_button, set_play_button_enabled,
-                         clear_play_button, handle_play_button_click,
-                         disable_play_buttons, restore_play_buttons,
-                         bind_play_button)
-from audio_player import stop_playback
-from trop_display import (create_trop_display, place_trop_display,
-                          set_teacher_trop, update_trop_display,
-                          cancel_trop_jobs)
-from audio_comparison import warm_up_pitch_tracker, clear_pitch_cache
-from voice_recorder import RecordingState
+from haazinu.audio.comparison import warm_up_pitch_tracker, clear_pitch_cache
+from haazinu.audio.player import stop_playback
+from haazinu.audio.recorder import RecordingState
+from haazinu.audio.uploader import ensure_teacher_dir
+from haazinu.ui.drawing import bind_clickable, bind_debounced_configure
+from haazinu.ui.font_loader import load_bundled_hebrew_fonts
+from haazinu.ui.layout import (LOGO_PLACEMENT, UPLOAD_BUTTON_PLACEMENT,
+                               PASUK_DISPLAY_PLACEMENT, RECORD_BUTTON_PLACEMENT,
+                               TEACHER_PLAY_BUTTON_PLACEMENT,
+                               STUDENT_PLAY_BUTTON_PLACEMENT)
+from haazinu.ui.logo import create_logo
+from haazinu.ui.pasuk_display import create_pasuk_display
+from haazinu.ui.play_button import (create_play_button, resize_play_button,
+                                    redraw_play_button, set_play_button_enabled,
+                                    clear_play_button, handle_play_button_click,
+                                    disable_play_buttons, restore_play_buttons,
+                                    bind_play_button)
+from haazinu.ui.record_button import (create_record_button,
+                                      handle_record_button_click,
+                                      resize_record_button, redraw_record_button,
+                                      OUTPUT_FILENAME, delete_student_recording)
+from haazinu.ui.recordings_popup import open_recordings_popup
+from haazinu.ui.theme import ROOT_BG_COLOR, NAVY_COLOR, PANEL_COLOR
+from haazinu.ui.timer_label import (create_timer_label, start_timer_label,
+                                    stop_timer_label)
+from haazinu.ui.trop_display import (create_trop_display, place_trop_display,
+                                     set_teacher_trop, update_trop_display,
+                                     cancel_trop_jobs)
+from haazinu.ui.upload_button import (create_upload_button,
+                                      set_upload_button_filename)
 
 ROOT_TITLE = "Ha'azinu"
 ROOT_GEOMETRY = "920x680"

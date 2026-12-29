@@ -1,11 +1,11 @@
 import tkinter as tk
 
-from theme import (ROOT_BG_COLOR, WHITE_COLOR, ACCENT_BLUE, DISABLED_FILL,
-                   NAVY_COLOR, FONT_FAMILY)
-from drawing import (create_rounded_rectangle, resize_rounded_rectangle,
-                     set_canvas_fills, fit_font_size, bind_clickable)
-from layout import PLAY_BUTTON_HEIGHT_RATIO
-from audio_player import play_wav
+from haazinu.audio.player import play_wav
+from haazinu.ui.theme import (ROOT_BG_COLOR, WHITE_COLOR, ACCENT_BLUE,
+                              DISABLED_FILL, NAVY_COLOR, FONT_FAMILY)
+from haazinu.ui.drawing import (create_rounded_rectangle, resize_rounded_rectangle,
+                                set_canvas_fills, fit_font_size, bind_clickable)
+from haazinu.ui.layout import PLAY_BUTTON_HEIGHT_RATIO
 
 INITIAL_SIZE = 60
 CORNER_RADIUS_RATIO = 0.20

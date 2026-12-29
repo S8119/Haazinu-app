@@ -1,7 +1,7 @@
 import sys
 from tkinter import font as tkfont
 
-from font_loader import HEBREW_FAMILY_NAMES
+from haazinu.ui.font_loader import HEBREW_FAMILY_NAMES
 
 # Light parchment with navy + gold — warm, not muddy brown.
 ROOT_BG_COLOR = "#F7F2E7"

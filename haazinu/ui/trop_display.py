@@ -7,12 +7,12 @@ Results are applied only if they still match the latest request id.
 import threading
 import tkinter as tk
 
-from theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR, GOLD_COLOR,
-                   MUTED_TEXT_COLOR, FONT_FAMILY, RECORDING_COLOR,
-                   SUCCESS_COLOR, GUIDE_LINE_COLOR, CARD_BORDER_COLOR)
-from drawing import fit_font_size, bind_debounced_configure
-from layout import TROP_DISPLAY_PLACEMENT
-from audio_comparison import compare_trop, load_pitch_shape
+from haazinu.audio.comparison import compare_trop, load_pitch_shape
+from haazinu.ui.theme import (ROOT_BG_COLOR, PANEL_COLOR, NAVY_COLOR, GOLD_COLOR,
+                              MUTED_TEXT_COLOR, FONT_FAMILY, RECORDING_COLOR,
+                              SUCCESS_COLOR, GUIDE_LINE_COLOR, CARD_BORDER_COLOR)
+from haazinu.ui.drawing import fit_font_size, bind_debounced_configure
+from haazinu.ui.layout import TROP_DISPLAY_PLACEMENT
 
 PAD_RATIO = 0.06
 TEACHER_LINE_COLOR = NAVY_COLOR

@@ -1,13 +1,13 @@
 """Header logo: the transparent Ha'azinu mark, scaled to the slot."""
-from pathlib import Path
 import tkinter as tk
 
 from PIL import Image, ImageTk
 
-from theme import ROOT_BG_COLOR
-from drawing import bind_debounced_configure
+from haazinu.paths import PROJECT_ROOT
+from haazinu.ui.theme import ROOT_BG_COLOR
+from haazinu.ui.drawing import bind_debounced_configure
 
-LOGO_PATH = Path(__file__).resolve().parent / "brand" / "Haazinu.png"
+LOGO_PATH = PROJECT_ROOT / "brand" / "Haazinu.png"
 # App parchment. The file itself has no background.
 _PARCHMENT = (247, 242, 231, 255)
 

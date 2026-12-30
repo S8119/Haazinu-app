@@ -121,10 +121,14 @@ def _convert_with_ffmpeg(ffmpeg, source_path, dest_wav_path):
         str(temp_path),
     ]
     try:
+        # Decode as UTF-8 so Hebrew and other languages in the filename or
+        # FFmpeg log do not crash. Replace any leftover undecodable bytes.
         completed = subprocess.run(
             command,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             check=False,
         )
     except OSError as error:

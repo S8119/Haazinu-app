@@ -182,6 +182,7 @@ def _schedule(trop_display, callback):
 
 
 def trop_feedback(score):
+    """Spoken verdict from the whole-line score: 100 right, 90+ close."""
     if score >= RIGHT_SCORE:
         return RIGHT_MESSAGE, SUCCESS_COLOR
     if score >= CLOSE_SCORE:
@@ -190,6 +191,7 @@ def trop_feedback(score):
 
 
 def _line_points(shape, left, top, width, height, lowest, highest):
+    """Map 100 semitone heights to screen points. Tk joins them with straight lines."""
     span = max(highest - lowest, 1.0)
     points = []
     last = max(len(shape) - 1, 1)

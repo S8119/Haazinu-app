@@ -1,5 +1,17 @@
 """
-Trop comparison: measure how the voice goes up and down, then compare shapes.
+Trop comparison: turn each recording into a pitch line, then compare shapes.
+
+This checks the melody contour. It does not name trop marks or turn speech
+into words.
+
+Pipeline:
+1. Load the WAV as mono audio at 16 kHz.
+2. Estimate pitch with pYIN (librosa.pyin): one Hz value per short slice.
+3. Convert voiced pitches to semitones from that voice's median pitch.
+4. Trim end silence, fill short gaps, smooth, and resample to 100 points.
+5. Line the student up to the teacher with DTW, then match leftover key.
+6. Score the two 100-point lines with Pearson correlation.
+7. Mark stretches more than 2.5 semitones apart as off-tune.
 
 Terms:
 - Hz: vocal-cord cycles per second (higher = higher note).
@@ -12,15 +24,15 @@ from threading import Lock
 import librosa
 import numpy
 
-COMPARISON_POINTS = 100
-MIN_VOICED_FRAMES = 8
+COMPARISON_POINTS = 100  # Each trop line is 100 semitone heights.
+MIN_VOICED_FRAMES = 8  # Too little pitch → no comparison.
 SEMITONES_PER_OCTAVE = 12.0
-SMOOTH_WIDTH = 13
-ALIGN_BAND = 0.30
-FULL_MATCH_CORRELATION = 0.75
-CHANCE_CORRELATION = 0.50
-OFF_TUNE_SEMITONES = 2.5
-MIN_OFF_TUNE_POINTS = 3
+SMOOTH_WIDTH = 13  # Moving-average width, in pitch frames.
+ALIGN_BAND = 0.30  # Sakoe-Chiba band: about 30% of the line.
+FULL_MATCH_CORRELATION = 0.75  # Correlation that maps to score 100.
+CHANCE_CORRELATION = 0.50  # Correlation that maps to score 0.
+OFF_TUNE_SEMITONES = 2.5  # Farther than this is a local miss.
+MIN_OFF_TUNE_POINTS = 3  # A miss must last this many of the 100 points.
 
 MIN_PITCH_HZ = 70
 MAX_PITCH_HZ = 500
@@ -48,7 +60,8 @@ def load_mono_wav(path, sample_rate=None):
 
 def estimate_pitch_hz(audio, sample_rate):
     """
-    Guess pitch (Hz) per short slice. Unvoiced / silent frames are NaN.
+    Guess pitch (Hz) for the whole recording. pYIN slices it internally.
+    Unvoiced / silent frames are NaN. voiced_prob is unused.
     """
     with _PITCH_LOCK:
         pitch_hz, voiced_flag, _voiced_prob = librosa.pyin(
@@ -66,6 +79,7 @@ def estimate_pitch_hz(audio, sample_rate):
 
 
 def _smooth(values, width):
+    """Moving average: each point becomes the mean of nearby points."""
     if width < 2 or len(values) == 0:
         return numpy.asarray(values, dtype=numpy.float64)
     kernel = numpy.ones(width) / width
@@ -75,6 +89,9 @@ def _smooth(values, width):
 def pitch_shape(audio, sample_rate):
     """
     One trop line of COMPARISON_POINTS semitone values, or None if too quiet.
+
+    Each point is a pitch height in semitones, not one point per piano key.
+    The 100 points are even samples from the first voiced slice to the last.
     """
     pitch_hz = estimate_pitch_hz(audio, sample_rate)
     voiced_mask = numpy.isfinite(pitch_hz) & (pitch_hz > 0)
@@ -82,6 +99,7 @@ def pitch_shape(audio, sample_rate):
     if voiced.size < MIN_VOICED_FRAMES:
         return None
 
+    # 12 * log2(pitch / median) → semitones from this voice's middle note.
     median_hz = numpy.median(voiced)
     semitones = numpy.full(pitch_hz.shape, numpy.nan)
     semitones[voiced_mask] = (
@@ -101,11 +119,19 @@ def pitch_shape(audio, sample_rate):
 
 
 def _motion(shape):
+    """Change from one point to the next: rise, fall, or hold."""
     return numpy.diff(shape, prepend=shape[0])
 
 
 def _align_student(teacher_shape, student_shape):
-    """Line student trop gestures up to the teacher's timeline (DTW on motion)."""
+    """
+    Line student trop gestures up to the teacher's timeline.
+
+    DTW pairs points so a slower or faster stretch can still match. It uses
+    motion, not raw height. The Sakoe-Chiba band keeps pairings near the
+    same place in the pasuk. If several student points land on one teacher
+    point, their heights are averaged.
+    """
     teacher_motion = _motion(teacher_shape)
     student_motion = _motion(student_shape)
     cost, path = librosa.sequence.dtw(
@@ -115,6 +141,7 @@ def _align_student(teacher_shape, student_shape):
         global_constraints=True,
         band_rad=ALIGN_BAND,
     )
+    # No finite path inside the band: try DTW again with no band.
     if not numpy.isfinite(cost[-1, -1]):
         _cost, path = librosa.sequence.dtw(
             teacher_motion[None, :],
@@ -144,6 +171,10 @@ def _align_student(teacher_shape, student_shape):
 
 
 def _corr(teacher_shape, student_shape):
+    """
+    Pearson correlation of the two 100-point semitone lines.
+    Uses every paired point, then returns one number from -1 to 1.
+    """
     teacher = teacher_shape - numpy.mean(teacher_shape)
     student = student_shape - numpy.mean(student_shape)
     denom = numpy.linalg.norm(teacher) * numpy.linalg.norm(student)
@@ -153,11 +184,13 @@ def _corr(teacher_shape, student_shape):
 
 
 def _match_key(teacher_shape, student_shape):
+    """Shift the whole student line by the median leftover height gap."""
     offset = float(numpy.median(student_shape - teacher_shape))
     return student_shape - offset
 
 
 def _off_tune_mask(teacher_shape, student_shape):
+    """True where the student stays more than 2.5 semitones off for 3+ points."""
     far = numpy.abs(student_shape - teacher_shape) > OFF_TUNE_SEMITONES
     mask = numpy.zeros(len(far), dtype=bool)
     run_start = None
@@ -175,6 +208,7 @@ def _off_tune_mask(teacher_shape, student_shape):
 
 
 def trop_score(teacher_shape, student_shape):
+    """Map correlation onto 0–100: 0.50 → 0, 0.75 → 100."""
     agreement = _corr(teacher_shape, student_shape)
     usable = FULL_MATCH_CORRELATION - CHANCE_CORRELATION
     if usable <= 0:
@@ -238,6 +272,7 @@ def compare_trop(teacher_path, student_path):
     if teacher_shape is None or student_shape is None:
         return None
 
+    # Time first, then leftover key. Score and off-tune marks use this pair.
     aligned_student = _match_key(
         teacher_shape, _align_student(teacher_shape, student_shape))
     return {

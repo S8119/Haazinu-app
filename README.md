@@ -31,6 +31,14 @@ on your PATH, or at `bin/ffmpeg.exe` (Windows) / `bin/ffmpeg` (macOS / Linux).
   under the [LGPLv2.1+](https://ffmpeg.org/legal.html).
 - **Frank Ruhl Libre** — Bundled Hebrew font under the SIL Open Font License
   (see `fonts/`).
+- **librosa** 1.0.0 — ISC License. Used to load audio, estimate pitch with
+  pYIN, and align trop lines with DTW, including librosa’s Sakoe–Chiba band.
+- **NumPy** 2.5.3 — BSD-3-Clause. Used for array math on recordings and
+  trop lines.
+- **sounddevice** 0.5.6 — MIT License. Used to record and play audio.
+- **SoundFile** 0.14.0 — BSD 3-Clause License. Used to save normalized
+  teacher WAV files. Also installed as a librosa dependency.
+- **Pillow** 13.0.0 — MIT-CMU License. Used to load and scale the logo.
 
 More detail: [`third_party/README.md`](third_party/README.md).
 
@@ -40,7 +48,7 @@ More detail: [`third_party/README.md`](third_party/README.md).
 - [Tkinter](https://docs.python.org/3/library/tkinter.html)
 - [NumPy](https://numpy.org/)
 - [sounddevice](https://python-sounddevice.readthedocs.io/)
-- [librosa](https://librosa.org/) (pitch tracking with [pyin](https://librosa.org/doc/latest/generated/librosa.pyin.html) and alignment with [DTW](https://librosa.org/doc/latest/generated/librosa.sequence.dtw.html))
-- [FFmpeg](https://ffmpeg.org/) ([legal / LGPL](https://ffmpeg.org/legal.html))
-- [Frank Ruhl Libre](https://github.com/fontef/frankruhllibre) (bundled Hebrew UI font, SIL OFL)
-- [SIL Open Font License](https://openfontlicense.org/)
+- [SoundFile](https://python-soundfile.readthedocs.io/)
+- [Pillow](https://python-pillow.org/)
+- [librosa](https://librosa.org/) (pitch tracking with [pYIN](https://librosa.org/doc/latest/api/generated/librosa.pyin.html) and alignment with [DTW](https://librosa.org/doc/latest/api/generated/librosa.sequence.dtw.html))
+- [FFmpeg](https://ffmpeg.org/)

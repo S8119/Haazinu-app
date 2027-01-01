@@ -31,7 +31,7 @@ SMOOTH_WIDTH = 13  # Moving-average width, in pitch frames.
 ALIGN_BAND = 0.30  # Sakoe-Chiba band: about 30% of the line.
 FULL_MATCH_CORRELATION = 0.75  # Correlation that maps to score 100.
 CHANCE_CORRELATION = 0.50  # Correlation that maps to score 0.
-OFF_TUNE_SEMITONES = 2.5  # Farther than this is a local miss.
+OFF_TUNE_SEMITONES = 2.5  # Farther than this is a local miss (for red line highlight).
 MIN_OFF_TUNE_POINTS = 3  # A miss must last this many of the 100 points.
 
 MIN_PITCH_HZ = 70
@@ -43,11 +43,19 @@ PITCH_FRAME_LENGTH = 1024
 PITCH_HOP_LENGTH = 256
 PITCH_N_THRESHOLDS = 100
 
-# path -> ((resolved, mtime_ns, size), shape-or-None)
+# Saved trop lines, keyed by file path.
+# Each entry stores the file's path, last-modified time, and size, plus the
+# 100-point shape (or None if the clip had too little pitch). If the same
+# file is opened again and those three values still match, the saved shape
+# is reused instead of running pitch tracking again.
 _SHAPE_CACHE = {}
+# The trop display analyzes audio on a background thread, and the window
+# can also clear the cache. This lock lets only one of those touch the
+# cache at a time.
 _SHAPE_CACHE_LOCK = Lock()
-# pyin compiles a Numba function the first time it runs. Two overlapping
-# calls both try to compile it and Numba prints a warning. One at a time.
+# pYIN prepares some of its math the first time it runs. If two analyses
+# start together, both try that first-time setup and a warning is printed.
+# This lock lets only one pitch estimate run at a time.
 _PITCH_LOCK = Lock()
 
 
@@ -190,7 +198,8 @@ def _match_key(teacher_shape, student_shape):
 
 
 def _off_tune_mask(teacher_shape, student_shape):
-    """True where the student stays more than 2.5 semitones off for 3+ points."""
+    """True where the student stays more than 2.5 semitones off for 3+ points.
+    This determines which sections of the line will be drawn in red."""
     far = numpy.abs(student_shape - teacher_shape) > OFF_TUNE_SEMITONES
     mask = numpy.zeros(len(far), dtype=bool)
     run_start = None

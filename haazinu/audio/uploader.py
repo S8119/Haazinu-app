@@ -121,7 +121,7 @@ def add_teacher_recording(parent):
 def rename_teacher_recording(path, new_name, parent):
     """
     Rename a library file. Asks before replacing an existing name.
-    Returns the new Path, or None if cancelled / failed.
+    Returns the new Path, or None if canceled / failed.
     """
     window = parent.winfo_toplevel()
     path = Path(path)

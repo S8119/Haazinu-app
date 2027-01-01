@@ -19,24 +19,27 @@ HEBREW_FAMILY_NAMES = (
     "Frank Ruhl Libre",
 )
 
-_loaded = False
+_load_attempted = False
 
 
 def load_bundled_hebrew_fonts():
     """
-    Makes the bundled Hebrew font available to Tk for this run.
-    On Windows we register the file with GDI for the current process only.
+    Make the bundled Hebrew font available to Tk for this run.
+
+    On Windows, register the .ttf with GDI for this process only.
+    Later calls skip that step, because the font is already registered.
+    hebrew_font_family() then checks whether Tk can actually use it.
     """
-    global _loaded
-    loaded_any = _loaded
-    if not _loaded and sys.platform == "win32":
-        import ctypes
-        add_font = ctypes.windll.gdi32.AddFontResourceExW
-        # FR_PRIVATE = 0x10: only this process sees the font.
-        FR_PRIVATE = 0x10
-        if FRANK_RUHL.exists():
-            result = add_font(str(FRANK_RUHL), FR_PRIVATE, 0)
-            if result:
-                loaded_any = True
-        _loaded = True
-    return loaded_any
+    global _load_attempted
+    if _load_attempted or sys.platform != "win32":
+        return
+    _load_attempted = True
+
+    if not FRANK_RUHL.exists():
+        return
+
+    import ctypes
+    add_font = ctypes.windll.gdi32.AddFontResourceExW
+    # FR_PRIVATE = 0x10: only this process sees the font.
+    FR_PRIVATE = 0x10
+    add_font(str(FRANK_RUHL), FR_PRIVATE, 0)

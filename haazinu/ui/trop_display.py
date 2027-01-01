@@ -1,7 +1,7 @@
 """
 Trop stage: draw teacher/student pitch lines and a short verdict.
 
-Pitch work runs on a background thread so upload / stop-record stay snappy.
+Pitch work runs on a background thread so upload / stop-record aren't sluggish.
 Results are applied only if they still match the latest request id.
 """
 import threading

@@ -4,8 +4,8 @@
 MARGIN_X = 0.04
 MARGIN_Y = 0.028
 
-# The logo is a wide lockup (tone line, Hebrew, tagline), so the header is taller
-# than the old one-line wordmark. The upload button stays clear of it on the right.
+# The logo is a wide lockup (tone line, Hebrew, tagline), so the header is tall.
+# The upload button stays clear of it on the right.
 LOGO_PLACEMENT = dict(
     relx=MARGIN_X, rely=MARGIN_Y, relwidth=0.52, relheight=0.16, anchor="nw")
 

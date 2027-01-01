@@ -5,6 +5,9 @@ from haazinu.ui.theme import ROOT_BG_COLOR, NAVY_COLOR, MUTED_TEXT_COLOR, hebrew
 from haazinu.ui.drawing import fit_font_size, bind_debounced_configure
 
 # Shema (Devarim 6:4) with nikkud only — no te'amim.
+# Hardcoded for now; in a later version, I hope to have the app extract the text
+# based on the teacher's recording, or based on the name of the Parshah,
+# which would need to be entered by the user.
 SAMPLE_PASUK = "שְׁמַע יִשְׂרָאֵל יְהוָה אֱלֹהֵינוּ יְהוָה אֶחָד׃"
 SAMPLE_CITATION = "דְּבָרִים ו:ד"
 
@@ -17,7 +20,7 @@ MAX_CITATION_PIXELS = 14
 
 
 def create_pasuk_display(parent):
-    """Citation on the right; verse centered underneath. No card."""
+    """Citation on the right; verse centered underneath."""
     pasuk_display = tk.Frame(parent, bg=ROOT_BG_COLOR)
     hebrew = hebrew_font_family(parent)
 

@@ -8,8 +8,16 @@ CONFIGURE_DEBOUNCE_MS = 40
 
 def bind_debounced_configure(widget, callback, delay_ms=CONFIGURE_DEBOUNCE_MS):
     """
-    Run callback after resize settles. Tk fires <Configure> many times while
-    the user drags a window; redrawing on every one feels laggy.
+    Redraw this widget after a resize, once the size has stopped changing.
+
+    Tkinter sends a <Configure> event every time a widget's size or position
+    changes. Dragging the window edge can fire dozens of those in a row.
+    Redrawing on every event makes the window feel slow.
+
+    This helper waits a short pause (40 milliseconds by default). If another
+    resize arrives during that pause, the wait starts over. The callback runs
+    only after the pause finishes with no new resize, so the widget redraws
+    once at the final size.
     """
     job = {"id": None}
 

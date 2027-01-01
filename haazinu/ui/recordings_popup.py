@@ -34,9 +34,9 @@ WINDOW_HEIGHT = 520
 ROW_HEIGHT = 48
 CORNER_RADIUS = 14
 BUTTON_HEIGHT = 48
-PRIMARY_WIDTH = 178
-SECONDARY_WIDTH = 100
-ADD_WIDTH = 148
+PRIMARY_WIDTH = 178 # For Use this Recording button
+SECONDARY_WIDTH = 100 # For Preview, Rename, and Delete buttons
+ADD_WIDTH = 148 # For Add Recording button
 SUBTITLE_TEXT = "Choose a teacher recording to practice with"
 
 
@@ -324,7 +324,12 @@ _ICONS_DIR = PROJECT_ROOT / "icons"
 
 
 def _make_info_icon(parent):
-    """Antialiased info badge (PNG) — Tk canvas circles look jagged at this size."""
+    """
+    Small info icon beside the popup subtitle.
+
+    Shows icons/info.png, and switches to icons/info_hover.png while the
+    pointer is over it.
+    """
     idle = tk.PhotoImage(file=str(_ICONS_DIR / "info.png"))
     hover = tk.PhotoImage(file=str(_ICONS_DIR / "info_hover.png"))
     label = tk.Label(
